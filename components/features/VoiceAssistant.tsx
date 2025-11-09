@@ -209,27 +209,27 @@ export const VoiceAssistant: React.FC = () => {
 
   const renderStatus = () => {
     switch(connectionState) {
-        case ConnectionState.IDLE: return <span className="text-gray-400">Ready to start</span>
+        case ConnectionState.IDLE: return <span className="text-gray-300">Ready</span>
         case ConnectionState.CONNECTING: return <span className="text-yellow-400">Connecting...</span>
         case ConnectionState.CONNECTED: return <span className="text-green-400">Connected & Listening</span>
         case ConnectionState.DISCONNECTED: return <span className="text-gray-400">Disconnected</span>
-        case ConnectionState.ERROR: return <span className="text-red-500">Error</span>
+        case ConnectionState.ERROR: return <span className="text-red-400">Error</span>
     }
   }
 
   return (
-    <Card>
+    <Card className="flex flex-col h-full">
       <div className="flex justify-between items-start mb-4">
         <div>
             <h2 className="text-2xl font-bold text-white">Live Voice Assistant</h2>
-            <p className="text-gray-400">Brainstorm ideas out loud with a real-time AI assistant.</p>
+            <p className="text-gray-300 text-sm">Brainstorm ideas out loud with a real-time AI assistant.</p>
         </div>
-        <div className="text-right">
+        <div className="text-right glass-card px-3 py-1 text-sm">
             <div className="font-semibold">{renderStatus()}</div>
         </div>
       </div>
      
-      <div className="my-6 flex justify-center">
+      <div className="my-4 flex justify-center">
         {connectionState === ConnectionState.CONNECTED ? (
           <Button onClick={stopConversation} variant="danger" className="w-48">
             <Square className="mr-2 h-5 w-5" />
@@ -244,36 +244,36 @@ export const VoiceAssistant: React.FC = () => {
       </div>
 
        {error && (
-        <div className="my-4 p-4 bg-red-900/50 border border-red-700 rounded-lg flex items-center">
+        <div className="my-4 p-3 bg-red-900/50 border border-red-700 rounded-lg flex items-center">
           <AlertTriangle className="h-5 w-5 text-red-400 mr-3"/>
-          <p className="text-red-300">{error}</p>
+          <p className="text-red-300 text-sm">{error}</p>
         </div>
       )}
       
-      <div className="h-64 bg-gray-900 rounded-lg p-4 overflow-y-auto space-y-4">
+      <div className="glass-input flex-grow rounded-lg p-4 overflow-y-auto space-y-4">
           {transcription.history.map((turn, index) => (
              <div key={index} className={`flex flex-col ${turn.speaker === 'user' ? 'items-end' : 'items-start'}`}>
-                  <div className={`max-w-xl p-3 rounded-lg ${turn.speaker === 'user' ? 'bg-blue-800' : 'bg-gray-700'}`}>
+                  <div className={`max-w-xl p-3 rounded-lg ${turn.speaker === 'user' ? 'bg-cyan-800/70' : 'bg-gray-700/70'}`}>
                       <p className="text-sm">{turn.text}</p>
                   </div>
              </div>
           ))}
           {transcription.user && (
              <div className="flex flex-col items-end">
-                  <div className="max-w-xl p-3 rounded-lg bg-blue-800/50 italic">
-                      <p className="text-sm text-gray-400">{transcription.user}</p>
+                  <div className="max-w-xl p-3 rounded-lg bg-cyan-800/40 italic">
+                      <p className="text-sm text-gray-300">{transcription.user}</p>
                   </div>
              </div>
           )}
           {transcription.model && (
             <div className="flex flex-col items-start">
-                  <div className="max-w-xl p-3 rounded-lg bg-gray-700/50 italic">
-                      <p className="text-sm text-gray-400">{transcription.model}</p>
+                  <div className="max-w-xl p-3 rounded-lg bg-gray-700/40 italic">
+                      <p className="text-sm text-gray-300">{transcription.model}</p>
                   </div>
              </div>
           )}
            {connectionState !== ConnectionState.IDLE && transcription.history.length === 0 && !transcription.user && !transcription.model && (
-              <div className="text-center text-gray-500 pt-16">
+              <div className="text-center text-gray-400 h-full flex items-center justify-center">
                 {connectionState === ConnectionState.CONNECTED ? "Start speaking..." : "Waiting for connection..."}
               </div>
           )}

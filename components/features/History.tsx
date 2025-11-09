@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { getHistory, deleteHistoryItem } from '../../utils/historyUtils';
 import { HistoryItem as HistoryItemType } from '../../types';
@@ -13,49 +12,49 @@ const HistoryItem: React.FC<{ item: HistoryItemType; onDelete: (id: string) => v
     };
 
     return (
-        <Card className="flex flex-col">
+        <div className="glass-card p-4">
             <div className="flex justify-between items-start mb-3">
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-400">
                     Saved on {new Date(item.createdAt).toLocaleString()}
                 </p>
-                <Button variant="danger" onClick={() => onDelete(item.id)} className="px-2 py-1 h-8 w-8 !rounded-full">
+                <Button variant="danger" onClick={() => onDelete(item.id)} className="p-0 h-8 w-8 !rounded-full">
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </div>
             <div className="space-y-4">
                 <div>
                     <div className="flex justify-between items-center mb-1">
-                        <h4 className="font-semibold text-blue-400">Main Suggestion</h4>
-                        <button onClick={() => copyToClipboard(item.optimizedContent)} className="p-2 rounded-full hover:bg-gray-700 transition-colors">
-                            <Copy className="w-4 h-4 text-gray-400" />
+                        <h4 className="font-semibold text-cyan-300">Main Suggestion</h4>
+                        <button onClick={() => copyToClipboard(item.optimizedContent)} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                            <Copy className="w-4 h-4 text-gray-300" />
                         </button>
                     </div>
-                    <p className="text-gray-300 whitespace-pre-wrap bg-gray-900/50 p-3 rounded-md text-sm">{item.optimizedContent}</p>
+                    <p className="text-gray-200 whitespace-pre-wrap glass-input p-3 rounded-md text-sm">{item.optimizedContent}</p>
                 </div>
                 {item.abVariations && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                              <div className="flex justify-between items-center mb-1">
                                 <h4 className="font-semibold text-purple-400">Variation A</h4>
-                                <button onClick={() => copyToClipboard(item.abVariations!.variationA)} className="p-2 rounded-full hover:bg-gray-700 transition-colors">
-                                    <Copy className="w-4 h-4 text-gray-400" />
+                                <button onClick={() => copyToClipboard(item.abVariations!.variationA)} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                                    <Copy className="w-4 h-4 text-gray-300" />
                                 </button>
                             </div>
-                            <p className="text-gray-300 whitespace-pre-wrap bg-gray-900/50 p-3 rounded-md text-sm">{item.abVariations.variationA}</p>
+                            <p className="text-gray-200 whitespace-pre-wrap glass-input p-3 rounded-md text-sm">{item.abVariations.variationA}</p>
                         </div>
                         <div>
                             <div className="flex justify-between items-center mb-1">
                                 <h4 className="font-semibold text-purple-400">Variation B</h4>
-                                <button onClick={() => copyToClipboard(item.abVariations!.variationB)} className="p-2 rounded-full hover:bg-gray-700 transition-colors">
-                                    <Copy className="w-4 h-4 text-gray-400" />
+                                <button onClick={() => copyToClipboard(item.abVariations!.variationB)} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                                    <Copy className="w-4 h-4 text-gray-300" />
                                 </button>
                             </div>
-                            <p className="text-gray-300 whitespace-pre-wrap bg-gray-900/50 p-3 rounded-md text-sm">{item.abVariations.variationB}</p>
+                            <p className="text-gray-200 whitespace-pre-wrap glass-input p-3 rounded-md text-sm">{item.abVariations.variationB}</p>
                         </div>
                     </div>
                 )}
             </div>
-        </Card>
+        </div>
     );
 };
 

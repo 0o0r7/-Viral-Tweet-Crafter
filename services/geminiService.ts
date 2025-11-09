@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Type, Modality } from "@google/genai";
 import { ContentType } from '../types';
 
@@ -103,6 +102,24 @@ export const geminiService = {
     return response.text;
   },
 
+  generateGifPrompt: async (textContent: string) => {
+    const ai = getAIClient();
+    const prompt = `Based on the following tweet content, create a short, visually descriptive prompt for an AI video generator to create a looping GIF-like video. The prompt should describe a scene, action, and mood.
+
+    Tweet Content:
+    ---
+    ${textContent}
+    ---
+
+    Return ONLY the video generation prompt.`;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+    });
+    return response.text;
+  },
+
   analyzeImage: async (base64Image: string, mimeType: string) => {
     const ai = getAIClient();
     const imagePart = {
@@ -154,6 +171,37 @@ export const geminiService = {
       }
     }
     throw new Error("No image was generated from the edit request.");
+  },
+  
+  generateGif: async (prompt: string) => {
+    const ai = getAIClient();
+    
+    let operation = await ai.models.generateVideos({
+      model: 'veo-3.1-fast-generate-preview',
+      prompt: `A short, looping, silent, visually engaging video suitable for a social media post, in the style of a GIF. Prompt: ${prompt}`,
+      config: {
+        numberOfVideos: 1,
+        resolution: '720p',
+        aspectRatio: '1:1'
+      }
+    });
+
+    while (!operation.done) {
+      await new Promise(resolve => setTimeout(resolve, 10000));
+      operation = await ai.operations.getVideosOperation({ operation: operation });
+    }
+    
+    if (operation.error) {
+        throw new Error(`Video generation failed: ${operation.error.message}`);
+    }
+
+    const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
+    
+    if (!downloadLink) {
+      throw new Error("Video generation failed, no download link found.");
+    }
+    
+    return `${downloadLink}&key=${API_KEY}`;
   },
 
   chat: async (history: { role: string, parts: { text: string }[] }[], newMessage: string) => {
