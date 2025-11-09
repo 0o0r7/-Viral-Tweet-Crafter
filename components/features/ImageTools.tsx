@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { geminiService } from '../../services/geminiService';
 import { fileToBase64 } from '../../utils/fileUtils';
 import { Card } from '../ui/Card';
@@ -9,7 +9,12 @@ import { Sparkles, Edit3, UploadCloud, ZoomIn } from 'lucide-react';
 
 type ImageTool = 'generate' | 'analyze' | 'edit';
 
-export const ImageTools: React.FC = () => {
+interface ImageToolsProps {
+  initialPrompt?: string;
+  onPromptUsed?: () => void;
+}
+
+export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptUsed }) => {
   const [activeTool, setActiveTool] = useState<ImageTool>('generate');
   const [prompt, setPrompt] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -18,6 +23,14 @@ export const ImageTools: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (initialPrompt) {
+      setActiveTool('generate');
+      setPrompt(initialPrompt);
+      onPromptUsed?.();
+    }
+  }, [initialPrompt, onPromptUsed]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

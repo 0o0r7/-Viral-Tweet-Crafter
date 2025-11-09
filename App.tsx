@@ -5,25 +5,38 @@ import { ImageTools } from './components/features/ImageTools';
 import { VoiceAssistant } from './components/features/VoiceAssistant';
 import { ChatBot } from './components/features/ChatBot';
 import { Search } from './components/features/Search';
-import { BarChart, Bot, Image, Mic, Search as SearchIcon } from 'lucide-react';
+import { History } from './components/features/History';
+import { BarChart, Bot, Image, Mic, Search as SearchIcon, History as HistoryIcon } from 'lucide-react';
 
-type Tab = 'optimize' | 'image' | 'voice' | 'search';
+type Tab = 'optimize' | 'image' | 'voice' | 'search' | 'history';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('optimize');
+  const [imagePromptForTool, setImagePromptForTool] = useState('');
+
+  const navigateToImageToolsWithPrompt = useCallback((prompt: string) => {
+    setImagePromptForTool(prompt);
+    setActiveTab('image');
+  }, []);
+
+  const clearImagePromptForTool = useCallback(() => {
+    setImagePromptForTool('');
+  }, []);
 
   const renderContent = () => {
     switch (activeTab) {
       case 'optimize':
-        return <ContentOptimizer />;
+        return <ContentOptimizer onGenerateImagePrompt={navigateToImageToolsWithPrompt} />;
       case 'image':
-        return <ImageTools />;
+        return <ImageTools initialPrompt={imagePromptForTool} onPromptUsed={clearImagePromptForTool} />;
       case 'voice':
         return <VoiceAssistant />;
       case 'search':
         return <Search />;
+      case 'history':
+          return <History />;
       default:
-        return <ContentOptimizer />;
+        return <ContentOptimizer onGenerateImagePrompt={navigateToImageToolsWithPrompt} />;
     }
   };
 
@@ -48,11 +61,12 @@ const App: React.FC = () => {
           <h1 className="text-3xl font-bold text-white tracking-tight mb-4 sm:mb-0">
             Viral Tweet Crafter <span className="text-blue-500">AI</span>
           </h1>
-          <nav className="w-full sm:w-auto grid grid-cols-2 sm:flex gap-2">
+          <nav className="w-full sm:w-auto grid grid-cols-3 sm:flex gap-2">
             <NavItem tab="optimize" icon={BarChart} label="Optimize" />
             <NavItem tab="image" icon={Image} label="Image Tools" />
             <NavItem tab="voice" icon={Mic} label="Voice Assistant" />
             <NavItem tab="search" icon={SearchIcon} label="Search" />
+            <NavItem tab="history" icon={HistoryIcon} label="History" />
           </nav>
         </header>
 

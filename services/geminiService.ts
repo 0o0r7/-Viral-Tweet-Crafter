@@ -85,6 +85,24 @@ export const geminiService = {
     }
   },
 
+  generateImagePrompt: async (textContent: string) => {
+    const ai = getAIClient();
+    const prompt = `Based on the following tweet content, create a short, visually descriptive prompt for an AI image generator (like Imagen or DALL-E). The prompt should capture the essence and mood of the tweet. Focus on objects, atmosphere, and style. Don't describe the tweet itself, but the image it would be paired with.
+
+    Tweet Content:
+    ---
+    ${textContent}
+    ---
+
+    Return ONLY the image generation prompt.`;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+    });
+    return response.text;
+  },
+
   analyzeImage: async (base64Image: string, mimeType: string) => {
     const ai = getAIClient();
     const imagePart = {

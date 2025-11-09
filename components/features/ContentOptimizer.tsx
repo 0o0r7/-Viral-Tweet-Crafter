@@ -5,9 +5,14 @@ import { ContentType } from '../../types';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Loader } from '../ui/Loader';
-import { Wand2, TestTube2, Copy } from 'lucide-react';
+import { saveHistoryItem } from '../../utils/historyUtils';
+import { Wand2, TestTube2, Copy, Save, Image as ImageIcon } from 'lucide-react';
 
-export const ContentOptimizer: React.FC = () => {
+interface ContentOptimizerProps {
+  onGenerateImagePrompt: (prompt: string) => void;
+}
+
+export const ContentOptimizer: React.FC<ContentOptimizerProps> = ({ onGenerateImagePrompt }) => {
   const [text, setText] = useState('');
   const [contentType, setContentType] = useState<ContentType>(ContentType.TWEET);
   const [isLoading, setIsLoading] = useState(false);
@@ -15,6 +20,9 @@ export const ContentOptimizer: React.FC = () => {
   const [optimizedContent, setOptimizedContent] = useState('');
   const [abVariations, setAbVariations] = useState<{ variationA: string; variationB: string } | null>(null);
   const [useThinkingMode, setUseThinkingMode] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [imagePrompt, setImagePrompt] = useState('');
+  const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
 
   const handleOptimize = async () => {
     if (!text.trim()) {
@@ -25,11 +33,12 @@ export const ContentOptimizer: React.FC = () => {
     setError('');
     setOptimizedContent('');
     setAbVariations(null);
+    setIsSaved(false);
+    setImagePrompt('');
 
     try {
       const result = await geminiService.optimizeContent(text, contentType, useThinkingMode);
       setOptimizedContent(result);
-      // Automatically generate A/B tests after optimization
       const variations = await geminiService.generateABVariations(result);
       setAbVariations(variations);
     } catch (e: any) {
@@ -43,13 +52,35 @@ export const ContentOptimizer: React.FC = () => {
     navigator.clipboard.writeText(content);
   };
 
-  const ResultCard = ({ title, content }: { title: string, content: string }) => (
+  const handleSaveToHistory = () => {
+    saveHistoryItem({ optimizedContent, abVariations });
+    setIsSaved(true);
+    setTimeout(() => setIsSaved(false), 2000);
+  };
+  
+  const handleGenerateImagePrompt = async () => {
+      if (!optimizedContent) return;
+      setIsGeneratingPrompt(true);
+      try {
+          const prompt = await geminiService.generateImagePrompt(optimizedContent);
+          setImagePrompt(prompt);
+      } catch (e: any) {
+          setError(`Failed to generate image prompt: ${e.message}`);
+      } finally {
+          setIsGeneratingPrompt(false);
+      }
+  };
+
+  const ResultCard = ({ title, content, children }: { title: string; content: string; children?: React.ReactNode }) => (
     <Card className="mt-4">
       <div className="flex justify-between items-center mb-2">
         <h3 className="text-lg font-semibold text-blue-400">{title}</h3>
-        <button onClick={() => copyToClipboard(content)} className="p-2 rounded-full hover:bg-gray-700 transition-colors">
-          <Copy className="w-5 h-5 text-gray-400" />
-        </button>
+        <div className="flex items-center gap-2">
+            {children}
+            <button onClick={() => copyToClipboard(content)} className="p-2 rounded-full hover:bg-gray-700 transition-colors">
+              <Copy className="w-5 h-5 text-gray-400" />
+            </button>
+        </div>
       </div>
       <p className="text-gray-300 whitespace-pre-wrap">{content}</p>
     </Card>
@@ -106,7 +137,12 @@ export const ContentOptimizer: React.FC = () => {
       {optimizedContent && !isLoading && (
         <div className="mt-8">
           <h2 className="text-xl font-bold mb-2 flex items-center"><Wand2 className="mr-2 text-green-400"/> Optimized Version</h2>
-          <ResultCard title="Main Suggestion" content={optimizedContent} />
+          <ResultCard title="Main Suggestion" content={optimizedContent}>
+             <Button onClick={handleSaveToHistory} className={`px-3 py-1 text-sm h-8 transition-colors ${isSaved ? 'bg-green-600 hover:bg-green-700' : ''}`}>
+                 <Save className="mr-2 h-4 w-4"/>
+                 {isSaved ? 'Saved!' : 'Save'}
+             </Button>
+          </ResultCard>
 
           {abVariations && (
             <div className="mt-6">
@@ -117,6 +153,25 @@ export const ContentOptimizer: React.FC = () => {
                </div>
             </div>
           )}
+
+          <div className="mt-6">
+            <h2 className="text-xl font-bold mb-2 flex items-center"><ImageIcon className="mr-2 text-cyan-400"/> Image Idea</h2>
+            <Card>
+                <p className="text-gray-400 mb-4 text-sm">Generate a creative prompt for an AI image generator based on your optimized content.</p>
+                <Button onClick={handleGenerateImagePrompt} isLoading={isGeneratingPrompt} disabled={isGeneratingPrompt} className="w-full md:w-auto">
+                    Create Image Prompt
+                </Button>
+                {isGeneratingPrompt && <div className="mt-4"><Loader text="Generating prompt..." /></div>}
+                {imagePrompt && !isGeneratingPrompt && (
+                    <div className="mt-4 space-y-3">
+                        <p className="p-3 bg-gray-900 rounded-lg text-gray-300 whitespace-pre-wrap italic">"{imagePrompt}"</p>
+                        <Button onClick={() => onGenerateImagePrompt(imagePrompt)} variant="secondary">
+                            Use Prompt & Go to Image Tools
+                        </Button>
+                    </div>
+                )}
+            </Card>
+          </div>
         </div>
       )}
     </Card>

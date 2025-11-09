@@ -6,3 +6,11 @@ export enum ContentType {
   MEME = 'Meme/Humor Post',
   ANNOUNCEMENT = 'Project Announcement',
 }
+
+export interface HistoryItem {
+  id: string;
+  type: 'content';
+  optimizedContent: string;
+  abVariations: { variationA: string; variationB: string } | null;
+  createdAt: string;
+}
