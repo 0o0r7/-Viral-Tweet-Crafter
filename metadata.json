@@ -1,0 +1,7 @@
+{
+  "name": "Viral Tweet Crafter",
+  "description": "An AI-powered suite for Web3 creators to optimize Twitter content for maximum engagement. Features include viral rewriting, A/B testing, image generation/editing, engagement pod management, and a real-time voice assistant for brainstorming.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
