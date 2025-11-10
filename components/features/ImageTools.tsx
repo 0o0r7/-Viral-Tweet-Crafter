@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { geminiService } from '../../services/geminiService';
 import { fileToBase64 } from '../../utils/fileUtils';
+import { saveHistoryItem } from '../../utils/historyUtils';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Loader } from '../ui/Loader';
@@ -8,46 +9,52 @@ import { Sparkles, Edit3, UploadCloud, ZoomIn, Image as ImageIcon } from 'lucide
 
 type ImageTool = 'generate' | 'analyze' | 'edit';
 
+interface ImageToolsState {
+    activeTool: ImageTool;
+    prompt: string;
+    imageFile: File | null;
+    previewUrl: string | null;
+    result: string;
+}
+
 interface ImageToolsProps {
   initialPrompt?: string;
   onPromptUsed?: () => void;
+  sharedState: ImageToolsState;
+  setSharedState: React.Dispatch<React.SetStateAction<ImageToolsState>>;
 }
 
-export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptUsed }) => {
-  const [activeTool, setActiveTool] = useState<ImageTool>('generate');
-  const [prompt, setPrompt] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [result, setResult] = useState<string>('');
+export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptUsed, sharedState, setSharedState }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (initialPrompt) {
-      setActiveTool('generate');
-      setPrompt(initialPrompt);
-      onPromptUsed?.();
+        setSharedState(s => ({ ...s, activeTool: 'generate', prompt: initialPrompt }));
+        onPromptUsed?.();
     }
-  }, [initialPrompt, onPromptUsed]);
+  }, [initialPrompt, onPromptUsed, setSharedState]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setPreviewUrl(reader.result as string);
+        setSharedState(s => ({ ...s, imageFile: file, previewUrl: reader.result as string }));
       };
       reader.readAsDataURL(file);
     }
   };
 
   const resetState = () => {
-    setPrompt('');
-    setImageFile(null);
-    setPreviewUrl(null);
-    setResult('');
+    setSharedState(s => ({
+        ...s,
+        prompt: '',
+        imageFile: null,
+        previewUrl: null,
+        result: ''
+    }));
     setError('');
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -55,30 +62,32 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
   };
   
   const handleTabChange = (tool: ImageTool) => {
-    setActiveTool(tool);
+    setSharedState(s => ({...s, activeTool: tool}));
     resetState();
   };
 
   const handleSubmit = async () => {
     setIsLoading(true);
-    setResult('');
+    setSharedState(s => ({ ...s, result: '' }));
     setError('');
 
     try {
-      if (activeTool === 'generate') {
-        if (!prompt) { setError('Please enter a prompt.'); return; }
-        const imageUrl = await geminiService.generateImage(prompt);
-        setResult(imageUrl);
-      } else if (activeTool === 'analyze') {
-        if (!imageFile) { setError('Please upload an image.'); return; }
-        const base64 = await fileToBase64(imageFile);
-        const analysis = await geminiService.analyzeImage(base64, imageFile.type);
-        setResult(analysis);
-      } else if (activeTool === 'edit') {
-        if (!imageFile || !prompt) { setError('Please upload an image and enter an edit prompt.'); return; }
-        const base64 = await fileToBase64(imageFile);
-        const editedImageUrl = await geminiService.editImage(base64, imageFile.type, prompt);
-        setResult(editedImageUrl);
+      if (sharedState.activeTool === 'generate') {
+        if (!sharedState.prompt) { setError('Please enter a prompt.'); return; }
+        const imageUrl = await geminiService.generateImage(sharedState.prompt);
+        setSharedState(s => ({ ...s, result: imageUrl }));
+        saveHistoryItem({ type: 'image', prompt: sharedState.prompt, url: imageUrl });
+      } else if (sharedState.activeTool === 'analyze') {
+        if (!sharedState.imageFile) { setError('Please upload an image.'); return; }
+        const base64 = await fileToBase64(sharedState.imageFile);
+        const analysis = await geminiService.analyzeImage(base64, sharedState.imageFile.type);
+        setSharedState(s => ({ ...s, result: analysis }));
+      } else if (sharedState.activeTool === 'edit') {
+        if (!sharedState.imageFile || !sharedState.prompt) { setError('Please upload an image and enter an edit prompt.'); return; }
+        const base64 = await fileToBase64(sharedState.imageFile);
+        const editedImageUrl = await geminiService.editImage(base64, sharedState.imageFile.type, sharedState.prompt);
+        setSharedState(s => ({ ...s, result: editedImageUrl }));
+        saveHistoryItem({ type: 'image', prompt: sharedState.prompt, url: editedImageUrl });
       }
     } catch (e: any) {
       setError(`An error occurred: ${e.message}`);
@@ -87,13 +96,13 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
     }
   };
 
-  const isImageResult = activeTool === 'generate' || activeTool === 'edit';
+  const isImageResult = sharedState.activeTool === 'generate' || sharedState.activeTool === 'edit';
 
   const TabButton = ({ tool, icon: Icon, label }: { tool: ImageTool, icon: React.ElementType, label: string }) => (
     <button
       onClick={() => handleTabChange(tool)}
       className={`flex-1 py-3 px-4 text-sm font-medium transition-colors flex items-center justify-center gap-2 border-b-2 ${
-        activeTool === tool ? 'border-cyan-400 text-white' : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
+        sharedState.activeTool === tool ? 'border-cyan-400 text-white' : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
       }`}
     >
       <Icon className="w-5 h-5" /> {label}
@@ -110,14 +119,14 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
             </div>
 
             <div className="space-y-4 flex-grow flex flex-col">
-              {(activeTool === 'analyze' || activeTool === 'edit') && (
+              {(sharedState.activeTool === 'analyze' || sharedState.activeTool === 'edit') && (
                 <div 
                   className="mt-1 flex-grow flex justify-center items-center px-6 pt-5 pb-6 border-2 border-white/20 border-dashed rounded-md cursor-pointer hover:bg-white/5 transition-colors"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <div className="space-y-1 text-center">
-                    {previewUrl ? (
-                      <img src={previewUrl} alt="Preview" className="mx-auto h-32 w-auto rounded-md object-contain" />
+                    {sharedState.previewUrl ? (
+                      <img src={sharedState.previewUrl} alt="Preview" className="mx-auto h-32 w-auto rounded-md object-contain" />
                     ) : (
                       <UploadCloud className="mx-auto h-12 w-12 text-gray-500" />
                     )}
@@ -132,12 +141,12 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
                   </div>
                 </div>
               )}
-              {activeTool !== 'analyze' && (
+              {sharedState.activeTool !== 'analyze' && (
                 <textarea
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
+                  value={sharedState.prompt}
+                  onChange={(e) => setSharedState(s => ({...s, prompt: e.target.value}))}
                   placeholder={
-                      activeTool === 'generate' 
+                      sharedState.activeTool === 'generate'
                       ? 'e.g., A vibrant, abstract representation of the Ethereum logo...'
                       : 'e.g., Add a retro filter, make it black and white...'
                   }
@@ -145,9 +154,9 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
                 />
               )}
               <Button onClick={handleSubmit} isLoading={isLoading} className="w-full mt-auto">
-                {activeTool === 'generate' && <><Sparkles className="mr-2 h-5 w-5" />Generate Image</>}
-                {activeTool === 'analyze' && <><ZoomIn className="mr-2 h-5 w-5" />Analyze Image</>}
-                {activeTool === 'edit' && <><Edit3 className="mr-2 h-5 w-5" />Edit Image</>}
+                {sharedState.activeTool === 'generate' && <><Sparkles className="mr-2 h-5 w-5" />Generate Image</>}
+                {sharedState.activeTool === 'analyze' && <><ZoomIn className="mr-2 h-5 w-5" />Analyze Image</>}
+                {sharedState.activeTool === 'edit' && <><Edit3 className="mr-2 h-5 w-5" />Edit Image</>}
               </Button>
             </div>
         </Card>
@@ -157,7 +166,7 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
 
             {isLoading && <Loader text={`Processing your request...`} />}
             
-            {!result && !isLoading && !error && (
+            {!sharedState.result && !isLoading && !error && (
                  <div className="text-center">
                     <ImageIcon className="mx-auto h-12 w-12 text-gray-500"/>
                     <h3 className="mt-2 text-lg font-medium text-white">Image Results</h3>
@@ -165,15 +174,15 @@ export const ImageTools: React.FC<ImageToolsProps> = ({ initialPrompt, onPromptU
                 </div>
             )}
             
-            {result && !isLoading && (
+            {sharedState.result && !isLoading && (
               <div className="w-full h-full flex flex-col">
                 <h3 className="text-xl font-bold mb-4 text-white">Result</h3>
                 {isImageResult ? (
                   <div className="flex-grow relative rounded-lg overflow-hidden">
-                    <img src={result} alt="Generated result" className="absolute inset-0 w-full h-full object-contain" />
+                    <img src={sharedState.result} alt="Generated result" className="absolute inset-0 w-full h-full object-contain" />
                   </div>
                 ) : (
-                  <div className="p-4 glass-input rounded-lg text-gray-200 whitespace-pre-wrap flex-grow overflow-y-auto">{result}</div>
+                  <div className="p-4 glass-input rounded-lg text-gray-200 whitespace-pre-wrap flex-grow overflow-y-auto">{sharedState.result}</div>
                 )}
               </div>
             )}

@@ -1,13 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { geminiService } from '../../services/geminiService';
+import { saveHistoryItem } from '../../utils/historyUtils';
+import { blobToBase64 } from '../../utils/fileUtils';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Loader } from '../ui/Loader';
 import { Film, Sparkles, AlertTriangle } from 'lucide-react';
 
+interface GifCreatorState {
+    prompt: string;
+    resultUrl: string | null;
+}
+
 interface GifCreatorProps {
   initialPrompt?: string;
   onPromptUsed?: () => void;
+  sharedState: GifCreatorState;
+  setSharedState: React.Dispatch<React.SetStateAction<GifCreatorState>>;
 }
 
 // Reassuring messages for video generation
@@ -20,9 +29,7 @@ const loadingMessages = [
   "Almost there, preparing for the big reveal!"
 ];
 
-export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptUsed }) => {
-  const [prompt, setPrompt] = useState('');
-  const [resultUrl, setResultUrl] = useState<string | null>(null);
+export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptUsed, sharedState, setSharedState }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isKeySelected, setIsKeySelected] = useState(false);
@@ -32,10 +39,10 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
 
   useEffect(() => {
     if (initialPrompt) {
-      setPrompt(initialPrompt);
+        setSharedState(s => ({...s, prompt: initialPrompt}));
       onPromptUsed?.();
     }
-  }, [initialPrompt, onPromptUsed]);
+  }, [initialPrompt, onPromptUsed, setSharedState]);
   
   const checkApiKey = async () => {
       if (window.aistudio && typeof window.aistudio.hasSelectedApiKey === 'function') {
@@ -72,11 +79,11 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
   
   useEffect(() => {
     return () => {
-      if (resultUrl && resultUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(resultUrl);
+      if (sharedState.resultUrl && sharedState.resultUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(sharedState.resultUrl);
       }
     };
-  }, [resultUrl]);
+  }, [sharedState.resultUrl]);
 
   const handleSelectKey = async () => {
     if(window.aistudio && typeof window.aistudio.openSelectKey === 'function') {
@@ -88,20 +95,20 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
   };
 
   const handleSubmit = async () => {
-    if (!prompt.trim()) {
+    if (!sharedState.prompt.trim()) {
       setError('Please enter a prompt.');
       return;
     }
     setIsLoading(true);
-    if (resultUrl) {
-      URL.revokeObjectURL(resultUrl);
+    if (sharedState.resultUrl) {
+      URL.revokeObjectURL(sharedState.resultUrl);
     }
-    setResultUrl(null);
+    setSharedState(s => ({...s, resultUrl: null}));
     setError('');
     setLoadingMessage(loadingMessages[0]);
 
     try {
-      const videoUrlWithKey = await geminiService.generateGif(prompt);
+      const videoUrlWithKey = await geminiService.generateGif(sharedState.prompt);
       const response = await fetch(videoUrlWithKey);
       if (!response.ok) {
         const errorText = await response.text();
@@ -112,7 +119,9 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
       }
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
-      setResultUrl(objectUrl);
+      setSharedState(s => ({...s, resultUrl: objectUrl}));
+      const base64Url = await blobToBase64(blob);
+      saveHistoryItem({ type: 'gif', prompt: sharedState.prompt, url: base64Url });
     } catch (e: any) {
       if (e.message?.includes("Requested entity was not found")) {
         setError("Your API key is invalid or missing required permissions. Please select a valid key.");
@@ -157,12 +166,12 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
 
             <div className="space-y-4 flex-grow flex flex-col">
               <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
+                value={sharedState.prompt}
+                onChange={(e) => setSharedState(s => ({...s, prompt: e.target.value}))}
                 placeholder="e.g., A cute cat typing furiously on a laptop, code on screen..."
                 className="w-full flex-grow p-3 glass-input rounded-lg focus:ring-2 focus:ring-cyan-400 focus:outline-none transition-colors text-sm"
               />
-              <Button onClick={handleSubmit} isLoading={isLoading} className="w-full" disabled={!prompt.trim()}>
+              <Button onClick={handleSubmit} isLoading={isLoading} className="w-full" disabled={!sharedState.prompt.trim()}>
                 <Sparkles className="mr-2 h-5 w-5" />
                 Generate GIF
               </Button>
@@ -178,7 +187,7 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
 
             {isLoading && <Loader text={loadingMessage} />}
             
-            {!resultUrl && !isLoading && !error && (
+            {!sharedState.resultUrl && !isLoading && !error && (
                  <div className="text-center">
                     <Film className="mx-auto h-12 w-12 text-gray-500"/>
                     <h3 className="mt-2 text-lg font-medium text-white">GIF Preview</h3>
@@ -186,12 +195,12 @@ export const GifCreator: React.FC<GifCreatorProps> = ({ initialPrompt, onPromptU
                 </div>
             )}
 
-            {resultUrl && !isLoading && (
+            {sharedState.resultUrl && !isLoading && (
               <div className="w-full h-full flex flex-col items-center justify-center">
                 <h3 className="text-xl font-bold mb-4 text-white">Your GIF is Ready!</h3>
                 <div className="flex justify-center rounded-lg p-2 w-full max-w-md aspect-square">
                   <video
-                    src={resultUrl}
+                    src={sharedState.resultUrl}
                     autoPlay
                     loop
                     muted

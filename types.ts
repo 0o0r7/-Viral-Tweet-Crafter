@@ -7,10 +7,18 @@ export enum ContentType {
   ANNOUNCEMENT = 'Project Announcement',
 }
 
-export interface HistoryItem {
-  id: string;
-  type: 'content';
-  optimizedContent: string;
-  abVariations: { variationA: string; variationB: string } | null;
-  createdAt: string;
-}
+export type HistoryItem = (
+  {
+    id: string;
+    type: 'content';
+    optimizedContent: string;
+    abVariations: { variationA: string; variationB: string } | null;
+    createdAt: string;
+  } | {
+    id: string;
+    type: 'image' | 'gif';
+    prompt: string;
+    url: string;
+    createdAt: string;
+  }
+);
