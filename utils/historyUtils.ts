@@ -13,17 +13,25 @@ export const getHistory = (): HistoryItem[] => {
   }
 };
 
-export const saveHistoryItem = (item: Omit<HistoryItem, 'id' | 'createdAt' | 'type'>) => {
-  const history = getHistory();
-  const newItem: HistoryItem = {
-    ...item,
-    id: new Date().toISOString() + Math.random(), // Add random number to avoid collision
-    createdAt: new Date().toISOString(),
-    type: 'content',
-  };
-  history.unshift(newItem); // Add to the top
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-};
+type ContentHistoryItemPayload = Omit<Extract<HistoryItem, {type: 'content'}>, 'id' | 'createdAt' | 'type'>;
+type VisualHistoryItemPayload = Omit<Extract<HistoryItem, {type: 'image' | 'gif'}>, 'id' | 'createdAt'>;
+
+export function saveHistoryItem(item: ContentHistoryItemPayload): void;
+export function saveHistoryItem(item: VisualHistoryItemPayload): void;
+export function saveHistoryItem(item: any): void {
+    const history = getHistory();
+    const isVisual = item.type && (item.type === 'image' || item.type === 'gif');
+
+    const newItem: HistoryItem = {
+        ...item,
+        id: new Date().toISOString() + Math.random(),
+        createdAt: new Date().toISOString(),
+        type: isVisual ? item.type : 'content',
+    } as HistoryItem;
+
+    history.unshift(newItem);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
 
 export const deleteHistoryItem = (id: string) => {
   let history = getHistory();

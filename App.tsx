@@ -6,10 +6,13 @@ import { ChatBot } from './components/features/ChatBot';
 import { Search } from './components/features/Search';
 import { History } from './components/features/History';
 import { GifCreator } from './components/features/GifCreator';
-import { BarChart, Bot, Image, Mic, Search as SearchIcon, History as HistoryIcon, Film } from 'lucide-react';
+import { Gallery } from './components/features/Gallery';
+import { BarChart, Bot, Image, Mic, Search as SearchIcon, History as HistoryIcon, Film, LayoutGrid } from 'lucide-react';
 import { ContentType } from './types';
 
-type Tab = 'optimize' | 'image' | 'gif' | 'voice' | 'search' | 'history';
+type Tab = 'optimize' | 'image' | 'gif' | 'voice' | 'search' | 'history' | 'gallery';
+
+type ImageTool = 'generate' | 'analyze' | 'edit';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('optimize');
@@ -24,6 +27,18 @@ const App: React.FC = () => {
     imagePrompt: '',
     gifPrompt: ''
   });
+  const [imageToolsState, setImageToolsState] = useState({
+    activeTool: 'generate' as ImageTool,
+    prompt: '',
+    imageFile: null as File | null,
+    previewUrl: null as string | null,
+    result: ''
+  });
+  const [gifCreatorState, setGifCreatorState] = useState({
+    prompt: '',
+    resultUrl: null as string | null
+  });
+
 
   const navigateToImageToolsWithPrompt = useCallback((prompt: string) => {
     setImagePromptForTool(prompt);
@@ -53,15 +68,27 @@ const App: React.FC = () => {
                   onGenerateGifPrompt={navigateToGifCreatorWithPrompt}
                 />;
       case 'image':
-        return <ImageTools initialPrompt={imagePromptForTool} onPromptUsed={clearImagePromptForTool} />;
+        return <ImageTools
+                  initialPrompt={imagePromptForTool}
+                  onPromptUsed={clearImagePromptForTool}
+                  sharedState={imageToolsState}
+                  setSharedState={setImageToolsState}
+                />;
       case 'voice':
         return <VoiceAssistant />;
       case 'gif':
-        return <GifCreator initialPrompt={gifPromptForTool} onPromptUsed={clearGifPromptForTool} />;
+        return <GifCreator
+                  initialPrompt={gifPromptForTool}
+                  onPromptUsed={clearGifPromptForTool}
+                  sharedState={gifCreatorState}
+                  setSharedState={setGifCreatorState}
+                />;
       case 'search':
         return <Search />;
       case 'history':
-          return <History />;
+        return <History />;
+      case 'gallery':
+        return <Gallery />;
       default:
         return <ContentOptimizer
                   sharedState={optimizerState}
@@ -93,10 +120,11 @@ const App: React.FC = () => {
         <h1 className="text-2xl font-bold text-white tracking-tight mb-2 sm:mb-0">
           Viral Tweet Crafter <span className="text-cyan-300">AI</span>
         </h1>
-        <nav className="w-full sm:w-auto grid grid-cols-3 sm:flex gap-1 bg-black/20 p-1 rounded-lg">
+        <nav className="w-full sm:w-auto grid grid-cols-4 sm:flex gap-1 bg-black/20 p-1 rounded-lg">
           <NavItem tab="optimize" icon={BarChart} label="Optimize" />
           <NavItem tab="image" icon={Image} label="Image" />
           <NavItem tab="gif" icon={Film} label="GIF" />
+          <NavItem tab="gallery" icon={LayoutGrid} label="Gallery" />
           <NavItem tab="voice" icon={Mic} label="Voice" />
           <NavItem tab="search" icon={SearchIcon} label="Search" />
           <NavItem tab="history" icon={HistoryIcon} label="History" />
