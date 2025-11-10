@@ -22,26 +22,35 @@ export const ChatBot: React.FC = () => {
 
     useEffect(scrollToBottom, [messages]);
 
-    const handleSend = async () => {
+    useEffect(() => {
+        const fetchResponse = async () => {
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage?.role === 'user') {
+                setIsLoading(true);
+                try {
+                    const history = messages.slice(0, -1).map(msg => ({ role: msg.role, parts: msg.parts }));
+                    const responseText = await geminiService.chat(history, lastMessage.parts[0].text);
+                    const modelMessage: Message = { role: 'model', parts: [{ text: responseText }] };
+                    setMessages(prev => [...prev, modelMessage]);
+                } catch (error) {
+                    console.error("Chatbot error:", error);
+                    const errorMessage: Message = { role: 'model', parts: [{ text: "Sorry, I'm having trouble connecting. Please try again later." }] };
+                    setMessages(prev => [...prev, errorMessage]);
+                } finally {
+                    setIsLoading(false);
+                }
+            }
+        };
+
+        fetchResponse();
+    }, [messages]);
+
+    const handleSend = () => {
         if (!input.trim()) return;
 
         const userMessage: Message = { role: 'user', parts: [{ text: input }] };
         setMessages(prev => [...prev, userMessage]);
         setInput('');
-        setIsLoading(true);
-
-        try {
-            const history = messages.map(msg => ({ role: msg.role, parts: msg.parts }));
-            const responseText = await geminiService.chat(history, input);
-            const modelMessage: Message = { role: 'model', parts: [{ text: responseText }] };
-            setMessages(prev => [...prev, modelMessage]);
-        } catch (error) {
-            console.error("Chatbot error:", error);
-            const errorMessage: Message = { role: 'model', parts: [{ text: "Sorry, I'm having trouble connecting. Please try again later." }] };
-            setMessages(prev => [...prev, errorMessage]);
-        } finally {
-            setIsLoading(false);
-        }
     };
     
     return (
